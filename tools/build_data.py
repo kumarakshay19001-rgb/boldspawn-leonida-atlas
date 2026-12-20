@@ -66,7 +66,7 @@ for gid,v in G.items():
     name,(gx,gy),_,real,_,_,tags=v[:7]
     x=gx/32+512; y=512-gy/32
     parts=[s.strip() for s in (name or '').split(',')]
-    nm=parts[0] if parts and parts[0] not in('','?') else ''
+    nm=parts[0] if parts and parts[0] and not re.match(r'^\?+(\s*\([NSEW]\))?$',parts[0]) else ''
     area=', '.join(parts[1:])
     if real: k='landmark'
     elif nm: k='landmark-named'

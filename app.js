@@ -291,8 +291,8 @@
       const p = per.get(it.k) || { t: 0, f: 0 }; p.t++; if (state.found.has(it.id)) p.f++; per.set(it.k, p);
       if (it.kind.completion) { tot++; if (state.found.has(it.id)) got++; }
     }
-    const pct = tot ? Math.floor((got / tot) * 1000) / 10 : 0;
-    $('progressPct').textContent = (pct % 1 ? pct.toFixed(1) : pct) + '%';
+    const pct = tot ? (got / tot) * 100 : 0;
+    $('progressPct').textContent = (pct === 0 || pct >= 10 ? Math.floor(pct) : pct < 0.1 ? '<0.1' : pct.toFixed(1)) + '%';
     $('progressRing').style.setProperty('--progress', pct + '%');
     $('progressLine').textContent = `${fmt(got)} of ${fmt(tot)}`;
     $('progressAll').textContent = `${fmt(state.found.size)} FOUND OVERALL`;
