@@ -135,6 +135,7 @@ h1 em{color:var(--lime);font-style:normal}
 .map-tools button:hover{border-color:var(--lime);color:var(--lime)}
 .map-status{position:absolute;left:14px;top:14px;z-index:800;background:rgba(13,16,14,.9);border:1px solid var(--line2);padding:6px 10px;font:700 11px var(--cond);letter-spacing:1.5px;color:var(--muted);pointer-events:none}
 .district-label{color:#e9f0ea;font:800 15px var(--cond);letter-spacing:3px;text-transform:uppercase;text-shadow:0 1px 3px #000,0 0 12px #000;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
+.area-label{color:#e6f5c4;font:700 12px var(--cond);background:rgba(9,12,10,.72);padding:1px 6px;border-left:2px solid var(--lime);letter-spacing:1.8px;text-transform:uppercase;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 0 3px #000,0 0 3px #000,0 1px 6px #000;opacity:.92}
 .sel-ring{width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid var(--lime);border-radius:50%;box-shadow:0 0 0 4px #c6ff3d33,0 0 18px #c6ff3d;animation:pulse 1.6s ease-out infinite;pointer-events:none}
 @keyframes pulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.25);opacity:.55}}
 .atlas-canvas{pointer-events:none}

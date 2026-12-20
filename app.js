@@ -170,7 +170,36 @@
       state.labelLayer = L.layerGroup(labels.map((l) => L.marker([-l.y, l.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: `<div class="district-label">${esc(l.name)}</div>`, iconSize: [0, 0] }) })));
       const sync = () => { const z = state.map.getZoom(); const show = z <= 2.5; if (show && !state.map.hasLayer(state.labelLayer)) state.labelLayer.addTo(state.map); if (!show && state.map.hasLayer(state.labelLayer)) state.map.removeLayer(state.labelLayer); };
       state.map.on('zoomend', sync); sync();
+      loadAreas();
     } catch (e) { console.warn('districts', e); }
+  }
+
+
+  /* Neighbourhood labels (Vespucci Island, Little Cuba…): shown from zoom 2.5, bigger areas first, no overlaps. */
+  async function loadAreas() {
+    try {
+      const areas = await (await fetch('data/areas.json')).json();
+      const layer = L.layerGroup().addTo(state.map);
+      const labels = areas.map((a) => {
+        const m = L.marker([-a.y, a.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: `<div class="area-label">${esc(a.name)}</div>`, iconSize: [0, 0] }) });
+        m.addTo(layer); return { a, m, w: a.name.length * 6.6 + 14, h: 16 };
+      });
+      state.areaLabels = labels;
+      const sync = () => {
+        const z = state.map.getZoom(), placed = [];
+        for (const l of labels) {
+          const el = l.m.getElement(); if (!el) continue;
+          let show = z >= 2.5 && (z >= 3.5 || l.a.n >= 15);
+          if (show) {
+            const p = state.map.latLngToContainerPoint(l.m.getLatLng());
+            const box = [p.x - l.w / 2, p.y - l.h / 2, p.x + l.w / 2, p.y + l.h / 2];
+            if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) show = false; else placed.push(box);
+          }
+          el.style.display = show ? '' : 'none';
+        }
+      };
+      state.map.on('zoomend moveend', sync); sync();
+    } catch (e) { console.warn('areas', e); }
   }
 
   /* ---------- filtering & search ---------- */

@@ -109,3 +109,27 @@ kout=[{'key':k,'name':kinds[k]['name'],'colour':kinds[k]['colour'],'icon':kinds[
 json.dump({'meta':meta,'groups':groups,'kinds':kout,'cols':['id','kind','x','y','name','type','desc','area','real','src','status','ultimate','ref'],'rows':rows},
           open('/home/claude/atlas/data/atlas.json','w'),separators=(',',':'),ensure_ascii=False)
 print(json.dumps(meta,indent=1)); print('folded places',folded,'openmap places kept',len(keptP),'gtadb skipped',gskip,'gtadb name-dup',gdup,'gta6help dup',hdup)
+
+# ---- Neighbourhood labels: median position of markers tagged with each area (approximate)
+import statistics as _st, collections as _c
+_major={l['name'] for l in json.load(open(f'{U}/gta6/public/data/labels.json'))}
+_street=re.compile(r"(\b(St|Ave|Blvd|Dr|Rd|Ln|Ct|Court|Cir|Hwy|Pkwy|Cswy|Route|Level|Way|Pl)\b|^(I|US|SR|CR)-|&|\d)", re.I)
+_venue=re.compile(r"(Mall|Minimall|Market|Auctions|Center|Resort|Cabins|Camp|Raceway|Retreat|Plaza|Prison|Links)", re.I)
+_skip={'Leonida','Vice Decor District','Vinewood Beach'}
+_pts=_c.defaultdict(list)
+for i in items:
+    parts=[p.strip() for p in (i['a'] or '').split(',') if p.strip()]
+    if not parts: continue
+    n=parts[0]
+    if n in _major or n in _skip or n.startswith('?') or 'County' in n or _street.search(n) or _venue.search(n): continue
+    _pts[n].append((i['x'],i['y']))
+areas=[]
+for n,p in _pts.items():
+    if len(p)<3: continue
+    mx=_st.median(x for x,_ in p); my=_st.median(y for _,y in p)
+    spread=_st.median(((x-mx)**2+(y-my)**2)**.5 for x,y in p)
+    if spread>20: continue
+    areas.append({'name':n,'x':round(mx,1),'y':round(my,1),'n':len(p)})
+areas.sort(key=lambda a:-a['n'])
+json.dump(areas,open('/home/claude/atlas/data/areas.json','w'),separators=(',',':'),ensure_ascii=False)
+print('area labels',len(areas),[a['name'] for a in areas])
