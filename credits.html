@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credits &amp; licences · Leonida Atlas · BOLDSPAWN</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css">
+<style>html,body{overflow:auto;height:auto}main{max-width:860px;margin:0 auto;padding:28px 20px 60px}h1{font-size:46px}h2{font:800 24px var(--cond);text-transform:uppercase;letter-spacing:.5px;margin:34px 0 8px;color:var(--lime)}p,li{color:#cfd8d1}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font:700 11px var(--cond);letter-spacing:1.5px;color:var(--muted)}code{color:var(--lime)}small{color:var(--muted)}.credit{border-left:3px solid var(--lime);background:var(--bg2);padding:10px 14px;margin:10px 0;font-size:13px}</style></head>
+<body><header class="topbar"><a class="brand" href="./"><span class="brand-mark">B</span><span class="brand-text"><b>BOLDSPAWN</b><small>LEONIDA ATLAS</small></span></a><div class="top-actions"><a class="top-link" href="./" style="display:inline-block">← BACK TO MAP</a></div></header>
+<main>
+<div class="eyebrow">CREDITS, SOURCES &amp; LICENCES</div>
+<h1>Who made<br><em>this map possible.</em></h1>
+<p>BOLDSPAWN Leonida Atlas is an independent fan project. It is not affiliated with, endorsed by or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto, GTA VI, Leonida and related names and marks belong to their owners.</p>
+
+<h2>Data sources</h2>
+<p>The atlas combines 16,075 unique markers from three community datasets, all published under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International licence (CC BY 4.0)</a>. Dataset build: 2026-12-20T09:08Z.</p>
+<table><tr><th>SOURCE</th><th>MARKERS USED</th><th>LICENCE</th><th>VERSION (COMMIT, DATE)</th></tr><tr><td><a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map (fbritoferreira)</a></td><td>10,261</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td><td><code>3524ee3cd8</code><br><small>2026-12-20</small></td></tr><tr><td><a href="https://map.gtadb.org">GTA VI Landmarks Data (gtadb.org)</a></td><td>5,746</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td><td><code>d2d38b426c</code><br><small>2026-12-20</small></td></tr><tr><td><a href="https://gta6help.com/map/data/">GTA6Help map data (own rows only)</a></td><td>68</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td><td><code>ed1b8df860</code><br><small>2026-12-09</small></td></tr></table>
+
+<h3>Required credits</h3>
+<div class="credit">Map data and base map tiles from <a href="https://github.com/fbritoferreira/gta6">Open GTA 6 Map (fbritoferreira)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Live map: <a href="https://gta6.fbritoferreira.com/">gta6.fbritoferreira.com</a>. Changes were made (see below).</div>
+<div class="credit">GTA VI Landmarks Data (CC BY 4.0), <a href="https://map.gtadb.org">https://map.gtadb.org</a>, by gtadb.org and all contributors. Source repository: <a href="https://github.com/rolux/gtadb.org">github.com/rolux/gtadb.org</a> (<code>map/data/6/landmarks.json</code>, data licence in <code>LICENSE-DATA</code>). Changes were made (see below).</div>
+<div class="credit">Map data: GTA6Help (<a href="https://gta6help.com/map/data/">https://gta6help.com/map/data/</a>), CC BY 4.0. Only rows whose <code>source</code> is <code>gta6help</code> are used, from the versioned copy at <a href="https://github.com/clientswebynite-blip/gta6-leonida-data">github.com/clientswebynite-blip/gta6-leonida-data</a>. Changes were made (see below).</div>
+
+<h2>Changes we made (CC BY 4.0 disclosure)</h2>
+<ul>
+<li><b>Open GTA 6 Map:</b> base map tiles (night and day, zoom −2 to 5) are served unchanged from our host. <code>locations.json</code> and <code>places.json</code> were merged into one file using the same rules as the upstream map (a place that is already a location is shown once); fields were renamed and compacted; screenshots were removed. District outlines and labels (<code>districts.json</code>, <code>labels.json</code>) are used unchanged as an overlay. Category names, colours and icons come from <code>categories.json</code>; we added four categories for the other sources.</li>
+<li><b>GTA VI Landmarks Data:</b> coordinates converted from game metres to Open GTA 6 Map units (x/32 + 512, 512 − y/32; checked against 1,017 shared landmarks, median difference 0.2 units); names split into building name and district; buildings with an unknown name labelled “Unnamed building”; grouped into three categories by whether they have a real-world counterpart or name; mapper tags reduced to a building type; buildings tagged “unconfirmed” shown as Unverified. Landmarks already present in Open GTA 6 Map (by id or by the same name within 2 units) and landmarks without coordinates were left out. Photos, edit stamps and real-world coordinates were not used.</li>
+<li><b>GTA6Help:</b> coordinates converted from game metres the same way; categories mapped onto atlas categories (clothing stores to Shops, unique weapons to Weapons, and so on, car meets as their own category); rows already on Open GTA 6 Map (same name within 4 units) left out; positions shown as Approximate, as GTA6Help describes them.</li>
+</ul>
+
+<h2>What we did not use</h2>
+<ul>
+<li><b>No in-game screenshots or game imagery.</b> Open GTA 6 Map, gtadb.org and GTA6Help each state that in-game screenshots are Rockstar Games' material and not covered by their CC BY 4.0 licences, so the atlas shows no location photos. Each marker links to its source instead.</li>
+<li><b>GTAVIMap</b> (jeanropke) data is not used. It has its own reuse terms and is not covered by the other projects' licences; the 5,112 GTAVIMap rows inside the GTA6Help dataset were excluded.</li>
+<li>No map artwork, source code, descriptions or assets from State of Leonida, IGN or Rockstar Games.</li>
+<li>No OpenStreetMap data.</li>
+</ul>
+
+<h2>How reliable is this?</h2>
+<p>Every marker is community-sourced. <b>Nothing on this map is officially confirmed by Rockstar Games.</b> Each location card shows one of these labels:</p>
+<ul>
+<li><b>Community-reported</b>: reported and maintained by the source community. Verify in game.</li>
+<li><b>Press-reported</b>: taken from press coverage by the source.</li>
+<li><b>Unverified</b>: the source itself marks it unconfirmed or unverified.</li>
+<li><b>Approximate position</b>: placed from guide screenshots or a written description; may be off by about a city block.</li>
+</ul>
+
+<h2>Software and fonts</h2>
+<ul>
+<li><a href="https://leafletjs.com">Leaflet</a> 1.9.4, BSD 2-Clause licence (<a href="vendor/leaflet/LICENSE">licence</a>).</li>
+<li>Barlow Condensed and DM Sans, SIL Open Font License 1.1, self-hosted via Fontsource (<a href="vendor/fonts/LICENSE-barlow-condensed">Barlow Condensed licence</a>, <a href="vendor/fonts/LICENSE-dm-sans">DM Sans licence</a>).</li>
+<li>Atlas interface code: original BOLDSPAWN implementation. The atlas does not use Open GTA 6 Map's application code.</li>
+</ul>
+
+<h2>Your data</h2>
+<p>Saved places and found markers are stored only in your browser's local storage. The atlas has no accounts, no analytics and no tracking cookies.</p>
+
+<h2>Corrections</h2>
+<p>Spotted a wrong location? Please report it to the source project shown on the location's card, so the fix reaches everyone using the data.</p>
+<p><small>BOLDSPAWN © 2026 · Leonida Atlas</small></p>
+</main></body></html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d100e">
+<title>Leonida Atlas · BOLDSPAWN</title>
+<meta name="description" content="BOLDSPAWN Leonida Atlas: an interactive community map of GTA VI's Leonida with 16,000+ locations, search, filters and progress tracking. Independent fan project.">
+<meta property="og:title" content="Leonida Atlas · BOLDSPAWN">
+<meta property="og:description" content="16,000+ community-mapped locations across Leonida. Search, filter, save and track your run.">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="data/atlas.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="BOLDSPAWN Leonida Atlas home">
+    <span class="brand-mark" aria-hidden="true">B</span>
+    <span class="brand-text"><b>BOLDSPAWN</b><small>LEONIDA ATLAS</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="top-label"><i class="live-dot"></i><span id="topCount">LOADING</span></span>
+    <a class="top-link" href="credits.html">CREDITS &amp; LICENCES</a>
+    <button id="panelToggle" class="icon-btn mobile-only" aria-label="Show list and filters" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Search, filters and progress">
+    <div class="sheet-handle mobile-only" id="sheetHandle" aria-hidden="true"><span></span></div>
+    <div class="intro">
+      <div class="eyebrow">GTA VI · INDEPENDENT FAN MAP</div>
+      <h1>Leonida,<br><em>uncovered.</em></h1>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="search" type="search" placeholder="Search 16,000+ places, collectibles, districts…" autocomplete="off" spellcheck="false" aria-label="Search locations">
+      <kbd class="desktop-only">/</kbd>
+      <button id="clearSearch" class="clear-btn" aria-label="Clear search" hidden>×</button>
+    </div>
+    <div class="stats">
+      <div><strong id="totalCount">—</strong><span>MARKERS</span></div>
+      <div><strong id="visibleCount">—</strong><span>SHOWN</span></div>
+      <div><strong id="foundCount">0</strong><span>FOUND</span></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="discover" role="tab">DISCOVER</button>
+      <button class="tab" data-tab="saved" role="tab">SAVED <span id="savedCount" class="pill">0</span></button>
+      <button class="tab" data-tab="progress" role="tab">PROGRESS</button>
+    </nav>
+
+    <div class="panel-scroll">
+      <section id="discoverPanel" class="panel">
+        <div class="section-head"><span>CATEGORIES</span><span class="head-actions"><button id="allOn" class="text-btn">ALL</button><button id="allOff" class="text-btn">NONE</button></span></div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="hideFound"><span></span>Hide found</label>
+          <label class="switch"><input type="checkbox" id="showUltimate" checked><span></span>Ultimate Edition items</label>
+          <label class="switch"><input type="checkbox" id="showDistricts"><span></span>District outlines</label>
+        </div>
+        <div id="layers" class="layers"><div class="loading-line">Loading categories…</div></div>
+        <div class="section-head results-head"><span id="resultHeading">RESULTS</span><span id="resultCount" class="muted">—</span></div>
+        <div id="results" class="results" aria-live="polite"><div class="empty-state">Loading the atlas…</div></div>
+      </section>
+
+      <section id="savedPanel" class="panel hidden">
+        <div class="section-head"><span>YOUR SAVED PLACES</span></div>
+        <div id="savedList" class="results"></div>
+      </section>
+
+      <section id="progressPanel" class="panel hidden">
+        <div class="progress-card">
+          <div class="progress-ring" id="progressRing"><span id="progressPct">0%</span></div>
+          <div><b>Your Leonida run</b><p><span id="progressLine">0 of 0</span> tracked finds in the 100% checklist categories</p></div>
+        </div>
+        <div class="section-head"><span>BY CATEGORY</span><span class="muted" id="progressAll">0 FOUND OVERALL</span></div>
+        <div id="progressList" class="progress-list"></div>
+        <div class="section-head"><span>BACK UP</span></div>
+        <p class="hint">Saves and found markers live in this browser only. Export a backup to move them to another device.</p>
+        <div class="button-row">
+          <button class="primary-btn" id="backupBtn">EXPORT BACKUP</button>
+          <label class="secondary-btn" tabindex="0">IMPORT BACKUP<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+        </div>
+        <button id="resetProgress" class="danger-link">Reset progress on this device</button>
+      </section>
+    </div>
+
+    <footer class="side-footer">
+      <span>Community-reported data · not official Rockstar information</span>
+      <a href="credits.html">Credits &amp; licences →</a>
+    </footer>
+  </aside>
+
+  <section class="map-stage">
+    <div id="map" role="application" aria-label="Map of Leonida"></div>
+    <div class="map-tools">
+      <button id="styleBtn" title="Switch map style"><span aria-hidden="true">◐</span> <span id="styleLabel">DAY MAP</span></button>
+      <button id="overviewBtn" title="Show all of Leonida"><span aria-hidden="true">⌖</span> OVERVIEW</button>
+    </div>
+    <div id="mapStatus" class="map-status">LOADING MAP…</div>
+
+    <article id="detail" class="detail hidden" aria-live="polite">
+      <button id="closeDetail" class="close-detail" aria-label="Close details">×</button>
+      <div class="detail-kicker"><span id="detailIcon"></span><span id="detailKind">LOCATION</span></div>
+      <h2 id="detailName">—</h2>
+      <div class="detail-meta" id="detailMeta"></div>
+      <div class="badges" id="detailBadges"></div>
+      <div id="detailFacts" class="facts"></div>
+      <p id="detailDescription" class="detail-desc"></p>
+      <div id="detailReal" class="real hidden"><span>REAL-WORLD COUNTERPART</span><b id="detailRealText"></b></div>
+      <div class="detail-actions">
+        <button id="savePlace" class="primary-btn">☆ SAVE</button>
+        <button id="markFound" class="secondary-btn">MARK FOUND</button>
+        <button id="copyLink" class="secondary-btn">SHARE</button>
+      </div>
+      <div class="detail-source" id="detailSource"></div>
+    </article>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
