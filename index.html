@@ -41,6 +41,7 @@
       <kbd class="desktop-only">/</kbd>
       <button id="clearSearch" class="clear-btn" aria-label="Clear search" hidden>×</button>
     </div>
+    <div class="jump-row"><select id="areaJump" aria-label="Jump to an area"><option value="">Jump to an area…</option></select></div>
     <div class="stats">
       <div><strong id="totalCount">—</strong><span>MARKERS</span></div>
       <div><strong id="visibleCount">—</strong><span>SHOWN</span></div>
@@ -54,7 +55,7 @@
 
     <div class="panel-scroll">
       <section id="discoverPanel" class="panel">
-        <div class="section-head"><span>CATEGORIES</span><span class="head-actions"><button id="allOn" class="text-btn">ALL</button><button id="allOff" class="text-btn">NONE</button></span></div>
+        <div class="section-head"><span>CATEGORIES</span><span class="head-actions"><button id="allOn" class="text-btn">SHOW ALL</button><button id="allOff" class="text-btn">HIDE ALL</button><button id="resetFilters" class="text-btn">RESET</button></span></div>
         <div class="toggles">
           <label class="switch"><input type="checkbox" id="hideFound"><span></span>Hide found</label>
           <label class="switch"><input type="checkbox" id="showUltimate" checked><span></span>Ultimate Edition items</label>
@@ -62,6 +63,7 @@
         </div>
         <div id="layers" class="layers"><div class="loading-line">Loading categories…</div></div>
         <div class="section-head results-head"><span id="resultHeading">RESULTS</span><span id="resultCount" class="muted">—</span></div>
+        <label class="switch inview"><input type="checkbox" id="inView"><span></span>Only list what's in view</label>
         <div id="results" class="results" aria-live="polite"><div class="empty-state">Loading the atlas…</div></div>
       </section>
 
@@ -95,10 +97,15 @@
 
   <section class="map-stage">
     <div id="map" role="application" aria-label="Map of Leonida"></div>
+    <button id="collapseBtn" class="collapse-btn desktop-only" title="Hide or show the side panel" aria-label="Hide or show the side panel" aria-expanded="true">‹</button>
     <div class="map-tools">
       <button id="styleBtn" title="Switch map style"><span aria-hidden="true">◐</span> <span id="styleLabel">DAY MAP</span></button>
       <button id="overviewBtn" title="Show all of Leonida"><span aria-hidden="true">⌖</span> OVERVIEW</button>
+      <button id="fullBtn" class="desktop-only" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+      <button id="helpBtn" title="How to use the atlas" aria-label="How to use the atlas">?</button>
     </div>
+    <div id="mapHint" class="map-hint" hidden><span id="hintText"></span><button id="hintShowAll">SHOW EVERYTHING</button><button id="hintClose" aria-label="Dismiss">×</button></div>
+    <div id="hoverTip" class="hover-tip" hidden></div>
     <div id="mapStatus" class="map-status">LOADING MAP…</div>
 
     <article id="detail" class="detail hidden" aria-live="polite">
@@ -115,12 +122,25 @@
         <button id="markFound" class="secondary-btn">MARK FOUND</button>
         <button id="copyLink" class="secondary-btn">SHARE</button>
       </div>
+      <label class="note-label" for="detailNote">MY NOTE <small id="noteSaved"></small></label>
+      <textarea id="detailNote" rows="2" maxlength="500" placeholder="Add a private note (saved only on this device)…"></textarea>
       <div class="detail-source" id="detailSource"></div>
     </article>
   </section>
 </main>
 
 <div id="toast" class="toast" role="status"></div>
+<dialog id="helpDialog" class="help"><button id="closeHelp" class="close-detail" aria-label="Close">×</button>
+  <div class="eyebrow">HOW TO USE THE ATLAS</div><h2>Find it. Mark it. Move on.</h2>
+  <ul>
+    <li><b>Zoomed out</b>, numbered circles group nearby locations. Click one to zoom in. Closer in, markers turn into icons.</li>
+    <li><b>Categories</b>: open a group to pick what you want. The eye button shows or hides a whole group.</li>
+    <li><b>Jump to an area</b> takes you straight to a region, neighbourhood or island.</li>
+    <li><b>Open a marker</b> to save it, mark it found, write a private note, or share a link to it.</li>
+    <li>Everything you save stays in this browser. Use <b>Progress → Export backup</b> to move it.</li>
+  </ul>
+  <div class="keys"><span><kbd>/</kbd> search</span><span><kbd>F</kbd> mark found</span><span><kbd>S</kbd> save</span><span><kbd>Esc</kbd> close</span><span><kbd>?</kbd> help</span></div>
+</dialog>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="app.js"></script>
 </body>

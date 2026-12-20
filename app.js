@@ -25,7 +25,7 @@
   const state = {
     items: [], byId: new Map(), kinds: [], groups: [], meta: null,
     active: new Set(), query: '', tab: 'discover', style: 'night',
-    saved: new Set(), found: new Set(), hideFound: false, showUltimate: true,
+    saved: new Set(), found: new Set(), notes: {}, hideFound: false, inView: false, firstVisit: true, showUltimate: true,
     filtered: [], selected: null, map: null, tiles: null, canvasLayer: null, selMarker: null, districtLayer: null, labelLayer: null,
   };
 
@@ -37,13 +37,14 @@
       if (d.style === 'day') state.style = 'day';
       if (typeof d.hideFound === 'boolean') state.hideFound = d.hideFound;
       if (typeof d.showUltimate === 'boolean') state.showUltimate = d.showUltimate;
-      if (Array.isArray(d.off)) state._off = new Set(d.off);
+      if (Array.isArray(d.off)) { state._off = new Set(d.off); state.firstVisit = false; }
+      if (d.notes && typeof d.notes === 'object') state.notes = d.notes;
     } catch { /* storage unavailable */ }
   }
   function saveLocal() {
     try {
       const off = state.kinds.filter((k, i) => !state.active.has(i)).map((k) => k.key);
-      localStorage.setItem(STORE, JSON.stringify({ v: 2, saved: [...state.saved], found: [...state.found], style: state.style, hideFound: state.hideFound, showUltimate: state.showUltimate, off }));
+      localStorage.setItem(STORE, JSON.stringify({ v: 2, saved: [...state.saved], found: [...state.found], notes: state.notes, style: state.style, hideFound: state.hideFound, showUltimate: state.showUltimate, off }));
     } catch { toast('Could not save on this device (storage blocked)'); }
   }
 
@@ -101,8 +102,34 @@
       const scale = Math.pow(2, z), origin = map.getPixelOrigin(), pane = map._getMapPanePos();
       // container point = latlng * scale - origin + panePos ; latlng: [-y, x] => pixel x = x*scale, y = y*scale
       const ox = -origin.x + pane.x, oy = -origin.y + pane.y;
-      const vis = (this._visible = []);
+      const vis = (this._visible = []); this._clusters = [];
       const list = state.filtered;
+      if (z < 1.5) { // cluster mode: grid aggregation with counts
+        const cell = 64, cells = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const it = list[i], px = it.x * scale + ox, py = it.y * scale + oy;
+          if (px < -cell || py < -cell || px > size.x + cell || py > size.y + cell) continue;
+          const key = Math.floor(px / cell) + ':' + Math.floor(py / cell);
+          let c = cells.get(key); if (!c) { c = { n: 0, sx: 0, sy: 0, kinds: new Map() }; cells.set(key, c); }
+          c.n++; c.sx += px; c.sy += py; c.kinds.set(it.color, (c.kinds.get(it.color) || 0) + 1);
+        }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const c of cells.values()) {
+          const cx = c.sx / c.n, cy = c.sy / c.n;
+          if (c.n === 1) { ctx.fillStyle = [...c.kinds.keys()][0]; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, 6.2832); ctx.fill(); this._clusters.push({ x: cx, y: cy, n: 1, rad: 6 }); continue; }
+          const rad = Math.min(21, 9 + Math.sqrt(c.n) * 0.9);
+          let dom = '#c6ff3d', best = 0; for (const [col, n] of c.kinds) if (n > best) { best = n; dom = col; }
+          ctx.fillStyle = 'rgba(12,16,13,.86)'; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle = dom; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#edf2ed'; ctx.font = `700 ${c.n > 999 ? 11 : 12}px "Barlow Condensed", sans-serif`;
+          ctx.fillText(c.n > 999 ? (c.n / 1000).toFixed(1) + 'k' : String(c.n), cx, cy + 0.5);
+          this._clusters.push({ x: cx, y: cy, n: c.n, rad });
+        }
+        this._r = 4; this._mode = 'cluster';
+        $('visibleCount').textContent = fmt(state.filtered.length);
+        return;
+      }
+      this._mode = z >= 3.5 ? 'icon' : 'dot';
       // draw dim ones first (found), then normal, then saved on top
       const passes = [[], [], []];
       for (let i = 0; i < list.length; i++) {
@@ -110,6 +137,20 @@
         if (px < -pad || py < -pad || px > size.x + pad || py > size.y + pad) continue;
         it._px = px; it._py = py; vis.push(it);
         passes[state.found.has(it.id) ? 0 : state.saved.has(it.id) ? 2 : 1].push(it);
+      }
+      if (this._mode === 'icon' && vis.length < 2500) {
+        const R = z >= 5 ? 11 : 9; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${R + 1}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        const pin = (it, alpha, ring) => {
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgba(10,13,11,.92)'; ctx.beginPath(); ctx.arc(it._px, it._py, R, 0, 6.2832); ctx.fill();
+          ctx.strokeStyle = ring || it.color; ctx.lineWidth = ring ? 3 : 2.2; ctx.stroke();
+          if (it.kind.icon) ctx.fillText(it.kind.icon, it._px, it._py + 1); else { ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(it._px, it._py, R * 0.45, 0, 6.2832); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        };
+        for (const it of passes[1]) pin(it, 1);
+        for (const it of passes[0]) { pin(it, 0.42); ctx.fillStyle = '#c6ff3d'; ctx.beginPath(); ctx.arc(it._px + R * 0.7, it._py - R * 0.7, 5, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#0d130a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(it._px + R * 0.7 - 2.5, it._py - R * 0.7); ctx.lineTo(it._px + R * 0.7 - 0.6, it._py - R * 0.7 + 2); ctx.lineTo(it._px + R * 0.7 + 2.6, it._py - R * 0.7 - 2); ctx.stroke(); }
+        for (const it of passes[2]) pin(it, 1, '#c6ff3d');
+        this._r = R; $('visibleCount').textContent = fmt(state.filtered.length); return;
       }
       ctx.lineWidth = 1.2;
       for (const it of passes[0]) { ctx.globalAlpha = 0.38; ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(it._px, it._py, r * 0.75, 0, 6.2832); ctx.fill(); }
@@ -130,7 +171,13 @@
       this._r = r;
       $('visibleCount').textContent = fmt(state.filtered.length);
     },
+    hitCluster(pt) {
+      if (this._mode !== 'cluster') return null;
+      for (const c of this._clusters) if (Math.hypot(c.x - pt.x, c.y - pt.y) <= c.rad + 3) return c;
+      return null;
+    },
     hit(pt) {
+      if (this._mode === 'cluster') return null;
       const r = Math.max(this._r + 5, MOBILE() ? 16 : 10); let best = null, bd = r * r;
       for (const it of this._visible || []) { const dx = it._px - pt.x, dy = it._py - pt.y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = it; } }
       return best;
@@ -139,9 +186,20 @@
 
   function initPointEvents() {
     const map = state.map, layer = state.canvasLayer, el = map.getContainer();
-    map.on('click', (e) => { const it = layer.hit(e.containerPoint); if (it) select(it, { pan: false }); });
-    let raf = 0, last;
-    map.on('mousemove', (e) => { last = e.containerPoint; if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const it = layer.hit(last); el.style.cursor = it ? 'pointer' : ''; el.title = it ? it.name : ''; }); });
+    map.on('click', (e) => {
+      const c = layer.hitCluster(e.containerPoint);
+      if (c) { map.setView(map.containerPointToLatLng([c.x, c.y]), Math.min(map.getZoom() + 2, 3.5)); return; }
+      const it = layer.hit(e.containerPoint); if (it) select(it, { pan: false });
+    });
+    const tip = $('hoverTip'); let raf = 0, last;
+    map.on('mousemove', (e) => { last = e.containerPoint; if (raf) return; raf = requestAnimationFrame(() => {
+      raf = 0; const c = layer.hitCluster(last); const it = c ? null : layer.hit(last);
+      el.style.cursor = it || c ? 'pointer' : '';
+      if (it) { tip.innerHTML = `<b>${esc(it.name)}</b><span>${esc(it.kind.icon || '')} ${esc(it.kind.name)}${state.found.has(it.id) ? ' · ✓ found' : ''}</span>`; tip.style.transform = `translate(${last.x + 14}px, ${last.y + 12}px)`; tip.hidden = false; }
+      else if (c && c.n > 1) { tip.innerHTML = `<b>${fmt(c.n)} locations</b><span>Click to zoom in</span>`; tip.style.transform = `translate(${last.x + 14}px, ${last.y + 12}px)`; tip.hidden = false; }
+      else tip.hidden = true;
+    }); });
+    map.on('mouseout movestart', () => (tip.hidden = true));
   }
 
   /* ---------- data ---------- */
@@ -156,7 +214,8 @@
         _s: `${r[4]} ${r[5]} ${r[7]} ${r[8]} ${k.name} ${r[6]}`.toLowerCase() };
     });
     state.items.forEach((it) => state.byId.set(it.id, it));
-    state.kinds.forEach((k, i) => { if (!state._off || !state._off.has(k.key)) state.active.add(i); });
+    const DEFAULT_OFF = new Set(['Places', 'Landmarks']);
+    state.kinds.forEach((k, i) => { if (state._off ? !state._off.has(k.key) : !DEFAULT_OFF.has(k.group)) state.active.add(i); });
     $('totalCount').textContent = fmt(state.items.length);
     $('topCount').textContent = fmt(state.items.length) + ' LOCATIONS';
     $('search').placeholder = `Search ${fmt(state.items.length)} places, collectibles, districts…`;
@@ -185,6 +244,11 @@
         m.addTo(layer); return { a, m, w: a.name.length * 6.6 + 14, h: 16 };
       });
       state.areaLabels = labels;
+      try {
+        const regions = await (await fetch('data/labels.json')).json();
+        const opt = (n, x, y, z) => `<option value="${x},${y},${z}">${esc(n)}</option>`;
+        $('areaJump').innerHTML = '<option value="">Jump to an area…</option><optgroup label="Regions">' + regions.slice().sort((a, b) => a.name.localeCompare(b.name)).map((r) => opt(r.name, r.x, r.y, 2.5)).join('') + '</optgroup><optgroup label="Neighbourhoods & islands">' + areas.slice().sort((a, b) => a.name.localeCompare(b.name)).map((a) => opt(a.name, a.x, a.y, 4.5)).join('') + '</optgroup>';
+      } catch { /* menu optional */ }
       const sync = () => {
         const z = state.map.getZoom(), placed = [];
         for (const l of labels) {
@@ -227,7 +291,7 @@
   function render() { applyFilters(); state.canvasLayer && state.canvasLayer.redraw(); renderResults(); updateStats(); }
 
   function itemRow(it) {
-    const flags = (state.found.has(it.id) ? '<span class="result-flag">✓</span>' : '') + (state.saved.has(it.id) ? '<span class="result-flag">★</span>' : '');
+    const flags = (state.found.has(it.id) ? '<span class="result-flag">✓</span>' : '') + (state.saved.has(it.id) ? '<span class="result-flag">★</span>' : '') + (state.notes[it.id] ? '<span class="result-flag" title="Has a note">✎</span>' : '');
     return `<button class="result-item" data-id="${esc(it.id)}" style="--dot:${esc(it.color)}"><i class="result-dot"></i><span class="result-copy"><b>${esc(it.name)}</b><small>${esc(it.type || it.kind.name)}${it.area ? ' · ' + esc(it.area) : ''}</small></span>${flags}<span class="result-arrow">›</span></button>`;
   }
   function bindRows(root) { root.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { const it = state.byId.get(b.dataset.id); if (it) { select(it, { pan: true }); if (MOBILE()) setSheet(false); } })); }
@@ -235,9 +299,11 @@
     const LIMIT = 150, arr = state.filtered;
     $('resultHeading').textContent = state.query ? 'SEARCH RESULTS' : 'ON THE MAP';
     $('resultCount').textContent = `${fmt(arr.length)} MATCHES`;
-    if (!arr.length) { $('results').innerHTML = '<div class="empty-state">Nothing matches. Try another search, or switch more categories on.</div>'; return; }
+    if (!arr.length) { $('resultCount').textContent = '0 MATCHES'; $('results').innerHTML = '<div class="empty-state">Nothing matches. Try another search, or switch more categories on.</div>'; return; }
     let list = arr;
     if (!state.query) list = arr.filter((it) => !it.name.startsWith('Unnamed'));
+    if (state.inView && state.map) { const b = state.map.getBounds(); list = list.filter((it) => b.contains([-it.y, it.x])); }
+    $('resultCount').textContent = `${fmt(list.length)} ${state.inView ? 'IN VIEW' : 'MATCHES'}`;
     $('results').innerHTML = list.slice(0, LIMIT).map(itemRow).join('') + (list.length > LIMIT ? `<div class="more-note">Showing ${LIMIT} of ${fmt(list.length)}. Search or zoom the map to narrow it down.</div>` : '');
     bindRows($('results'));
   }
@@ -245,21 +311,45 @@
   function buildLayers() {
     const counts = new Map();
     state.items.forEach((it) => counts.set(it.k, (counts.get(it.k) || 0) + 1));
+    state.kindCounts = counts;
     const html = state.groups.map((g) => {
       const ks = state.kinds.map((k, i) => ({ k, i })).filter(({ k, i }) => k.group === g && counts.get(i));
       if (!ks.length) return '';
       const total = ks.reduce((s, { i }) => s + counts.get(i), 0);
-      return `<div class="group"><button class="group-head" data-group="${esc(g)}">${esc(g.toUpperCase())} <small>${fmt(total)}</small></button><div class="chips">${ks.map(({ k, i }) => `<button class="chip${state.active.has(i) ? ' on' : ''}" data-k="${i}" style="--dot:${esc(k.colour)}" aria-pressed="${state.active.has(i)}"><i></i><span>${esc(k.icon ? k.icon + ' ' : '')}${esc(k.name)}</span><span class="n">${fmt(counts.get(i))}</span></button>`).join('')}</div></div>`;
+      const open = state.openGroups ? state.openGroups.has(g) : g === 'Collectibles';
+      return `<div class="group${open ? ' open' : ''}" data-group="${esc(g)}">
+        <div class="group-row">
+          <button class="group-head" aria-expanded="${open}"><span class="caret">›</span>${esc(g.toUpperCase())} <small class="gcount">${fmt(total)}</small></button>
+          <button class="eye" title="Show or hide all ${esc(g)}" aria-label="Show or hide all ${esc(g)}"></button>
+        </div>
+        <div class="chips">${ks.map(({ k, i }) => `<button class="chip${state.active.has(i) ? ' on' : ''}" data-k="${i}" style="--dot:${esc(k.colour)}" aria-pressed="${state.active.has(i)}"><i></i><span>${esc(k.icon ? k.icon + ' ' : '')}${esc(k.name)}</span><span class="n">${fmt(counts.get(i))}</span></button>`).join('')}</div>
+      </div>`;
     }).join('');
     $('layers').innerHTML = html;
     $('layers').querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.k; state.active.has(i) ? state.active.delete(i) : state.active.add(i); syncChips(); saveLocal(); render(); }));
-    $('layers').querySelectorAll('.group-head').forEach((b) => b.addEventListener('click', () => {
-      const idx = state.kinds.map((k, i) => (k.group === b.dataset.group ? i : -1)).filter((i) => i >= 0);
-      const allOn = idx.every((i) => state.active.has(i)); idx.forEach((i) => (allOn ? state.active.delete(i) : state.active.add(i)));
-      syncChips(); saveLocal(); render();
-    }));
+    $('layers').querySelectorAll('.group').forEach((gEl) => {
+      const g = gEl.dataset.group;
+      gEl.querySelector('.group-head').addEventListener('click', () => { const open = !gEl.classList.contains('open'); gEl.classList.toggle('open', open); gEl.querySelector('.group-head').setAttribute('aria-expanded', open); });
+      gEl.querySelector('.eye').addEventListener('click', () => {
+        const idx = state.kinds.map((k, i) => (k.group === g ? i : -1)).filter((i) => i >= 0);
+        const anyOn = idx.some((i) => state.active.has(i)); idx.forEach((i) => (anyOn ? state.active.delete(i) : state.active.add(i)));
+        syncChips(); saveLocal(); render();
+      });
+    });
+    syncChips();
   }
-  function syncChips() { document.querySelectorAll('.chip').forEach((b) => { const on = state.active.has(+b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  function syncChips() {
+    document.querySelectorAll('.chip').forEach((b) => { const on = state.active.has(+b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('.group').forEach((gEl) => {
+      const idx = state.kinds.map((k, i) => (k.group === gEl.dataset.group ? i : -1)).filter((i) => i >= 0 && state.kindCounts && state.kindCounts.get(i));
+      const on = idx.filter((i) => state.active.has(i)).length;
+      const eye = gEl.querySelector('.eye'); eye.classList.toggle('off', on === 0); eye.classList.toggle('part', on > 0 && on < idx.length);
+      eye.textContent = on === 0 ? 'HIDDEN' : on < idx.length ? `${on}/${idx.length} ON` : 'SHOWN';
+    });
+    const hiddenGroups = state.groups.filter((g) => { const idx = state.kinds.map((k, i) => (k.group === g ? i : -1)).filter((i) => i >= 0); return idx.length && idx.every((i) => !state.active.has(i)); });
+    const hint = $('mapHint');
+    if (hint) { if (hiddenGroups.length && !state.hintDismissed) { $('hintText').textContent = `${hiddenGroups.join(' & ')} ${hiddenGroups.length > 1 ? 'are' : 'is'} hidden.`; hint.hidden = false; } else hint.hidden = true; }
+  }
 
   /* ---------- detail ---------- */
   function parseFacts(desc) {
@@ -291,6 +381,7 @@
     $('detailSource').innerHTML = `${esc(st.note)}<br>Source: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> (${esc(s.by)}), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified. ` +
       `<a href="${esc(s.ref(it))}" target="_blank" rel="noopener">View at source ↗</a>` +
       `<br><span>Reference images are not shown: in-game screenshots belong to Rockstar Games and aren't covered by the data licences.</span>`;
+    $('detailNote').value = state.notes[it.id] || '';
     $('detail').classList.remove('hidden');
     const ll = [-it.y, it.x];
     if (!state.selMarker) state.selMarker = L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="sel-ring"></div>', iconSize: [0, 0] }) }).addTo(state.map);
@@ -331,8 +422,8 @@
     }
   }
   function renderSaved() {
-    const arr = [...state.saved].map((id) => state.byId.get(id)).filter(Boolean);
-    $('savedList').innerHTML = arr.length ? arr.map(itemRow).join('') : '<div class="empty-state">No saved places yet. Open any marker and tap ☆ Save.</div>';
+    const arr = [...new Set([...state.saved, ...Object.keys(state.notes)])].map((id) => state.byId.get(id)).filter(Boolean);
+    $('savedList').innerHTML = arr.length ? arr.map(itemRow).join('') : '<div class="empty-state">No saved places or notes yet. Open any marker and tap ☆ Save, or write a note.</div>';
     bindRows($('savedList'));
   }
   function switchTab(tab) {
@@ -344,7 +435,7 @@
   }
 
   function exportBackup() {
-    const payload = { product: 'BOLDSPAWN Leonida Atlas', version: 2, exportedAt: new Date().toISOString(), saved: [...state.saved], found: [...state.found] };
+    const payload = { product: 'BOLDSPAWN Leonida Atlas', version: 2, exportedAt: new Date().toISOString(), saved: [...state.saved], found: [...state.found], notes: state.notes };
     const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     a.href = u; a.download = 'boldspawn-leonida-progress.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
   }
@@ -389,15 +480,34 @@
     $('backupBtn').onclick = exportBackup;
     $('importFile').onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.saved) || !Array.isArray(d.found)) throw 0; state.saved = new Set(d.saved.map(String)); state.found = new Set(d.found.map(String)); saveLocal(); render(); renderSaved(); toast('Progress restored'); }
+      try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.saved) || !Array.isArray(d.found)) throw 0; state.saved = new Set(d.saved.map(String)); state.found = new Set(d.found.map(String)); if (d.notes && typeof d.notes === 'object') state.notes = d.notes; saveLocal(); render(); renderSaved(); toast('Progress restored'); }
       catch { toast('That backup file is not valid'); }
       e.target.value = '';
     };
-    $('resetProgress').onclick = () => { if (confirm('Clear all saved places and found markers on this device? This cannot be undone.')) { state.saved.clear(); state.found.clear(); saveLocal(); render(); renderSaved(); toast('Progress reset'); } };
+    $('resetProgress').onclick = () => { if (confirm('Clear all saved places, notes and found markers on this device? This cannot be undone.')) { state.saved.clear(); state.found.clear(); state.notes = {}; saveLocal(); render(); renderSaved(); toast('Progress reset'); } };
     $('panelToggle').onclick = () => setSheet(!$('sidebar').classList.contains('open'));
+    let noteT; $('detailNote').addEventListener('input', (e) => {
+      const it = state.selected; if (!it) return; const v = e.target.value.slice(0, 500);
+      if (v.trim()) state.notes[it.id] = v; else delete state.notes[it.id];
+      clearTimeout(noteT); noteT = setTimeout(() => { saveLocal(); $('noteSaved').textContent = v.trim() ? 'Saved on this device' : ''; if (state.tab === 'saved') renderSaved(); }, 400);
+    });
+    $('inView').onchange = (e) => { state.inView = e.target.checked; renderResults(); };
+    state.map.on('moveend', () => { if (state.inView) renderResults(); });
+    $('collapseBtn').onclick = () => { document.body.classList.toggle('side-collapsed'); setTimeout(() => state.map.invalidateSize(), 260); $('collapseBtn').setAttribute('aria-expanded', !document.body.classList.contains('side-collapsed')); };
+    $('fullBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not available here')); };
+    $('helpBtn').onclick = () => $('helpDialog').showModal();
+    $('closeHelp').onclick = () => $('helpDialog').close();
+    $('hintShowAll').onclick = () => { state.kinds.forEach((k, i) => state.active.add(i)); syncChips(); saveLocal(); render(); };
+    $('hintClose').onclick = () => { state.hintDismissed = true; $('mapHint').hidden = true; };
+    $('areaJump').onchange = (e) => { const [x, y, z] = e.target.value.split(',').map(Number); if (!isNaN(x)) { state.map.setView([-y, x], z); if (MOBILE()) setSheet(false); } e.target.selectedIndex = 0; };
+    $('resetFilters').onclick = () => { const DEF = new Set(['Places', 'Landmarks']); state.active.clear(); state.kinds.forEach((k, i) => { if (!DEF.has(k.group)) state.active.add(i); }); state.hideFound = false; state.showUltimate = true; $('hideFound').checked = false; $('showUltimate').checked = true; syncChips(); saveLocal(); render(); toast('Filters reset'); };
     $('sheetHandle').onclick = () => setSheet(!$('sidebar').classList.contains('open'));
     window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); $('search').focus(); }
+      const typing = /input|textarea|select/i.test(document.activeElement.tagName);
+      if (e.key === '/' && !typing) { e.preventDefault(); $('search').focus(); }
+      if (!typing && state.selected && (e.key === 'f' || e.key === 'F')) $('markFound').click();
+      if (!typing && state.selected && (e.key === 's' || e.key === 'S')) $('savePlace').click();
+      if (!typing && e.key === '?') $('helpBtn').click();
       if (e.key === 'Escape') { if (!$('detail').classList.contains('hidden')) closeDetail(); else if (MOBILE()) setSheet(false); }
     });
     window.addEventListener('storage', (e) => { if (e.key === STORE) { loadLocal(); render(); } });
