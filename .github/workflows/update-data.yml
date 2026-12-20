@@ -1,0 +1,43 @@
+name: Daily data update
+# Rebuilds data/atlas.json and data/areas.json from the three CC BY 4.0 sources every day.
+# Runs free on GitHub Actions for this public repository. Photos and tiles are not changed.
+on:
+  schedule:
+    - cron: "17 21 * * *"   # 02:47 IST
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch sources (data folders only)
+        run: |
+          mkdir -p upstream && cd upstream
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/fbritoferreira/gta6.git gta6
+          git -C gta6 sparse-checkout set public/data
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git gtadb.org
+          git -C gtadb.org sparse-checkout set map/data/6
+          git clone --depth 1 https://github.com/clientswebynite-blip/gta6-leonida-data.git gta6-leonida-data
+      - name: Rebuild data
+        env:
+          ATLAS_UPSTREAM: ${{ github.workspace }}/upstream
+          ATLAS_OUT: ${{ github.workspace }}
+        run: |
+          cp data/atlas.json /tmp/atlas.old.json
+          python3 tools/build_data.py
+          python3 tools/data_changed.py /tmp/atlas.old.json data/atlas.json > /tmp/changed.txt
+          cat /tmp/changed.txt
+      - name: Commit if the data changed
+        run: |
+          if grep -q '^CHANGED' /tmp/changed.txt; then
+            git config user.name "atlas-data-bot"
+            git config user.email "atlas-data-bot@users.noreply.github.com"
+            git add data/atlas.json data/areas.json
+            git commit -m "Daily data update: $(sed -n 2p /tmp/changed.txt)"
+            git push
+          else
+            echo "No data changes"
+          fi

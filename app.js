@@ -25,7 +25,7 @@
   const state = {
     items: [], byId: new Map(), kinds: [], groups: [], meta: null,
     active: new Set(), query: '', tab: 'discover', style: 'night',
-    saved: new Set(), found: new Set(), notes: {}, hideFound: false, inView: false, firstVisit: true, showUltimate: true,
+    saved: new Set(), found: new Set(), notes: {}, hideFound: false, onlyPhotos: false, inView: false, route: null, firstVisit: true, showUltimate: true,
     filtered: [], selected: null, map: null, tiles: null, canvasLayer: null, selMarker: null, districtLayer: null, labelLayer: null,
   };
 
@@ -75,7 +75,7 @@
     state.map = map;
     $('map').classList.toggle('day', state.style === 'day');
     $('styleLabel').textContent = state.style === 'day' ? 'NIGHT MAP' : 'DAY MAP';
-    map.fitBounds([[-760, 150], [-230, 760]]);
+    if (MOBILE()) map.setView([-505, 470], 0.5); else map.fitBounds([[-760, 150], [-230, 760]]);
   }
 
   /* Custom canvas layer: draws all filtered markers in one pass; fast with 16k points. */
@@ -210,7 +210,7 @@
     state.meta = d.meta; state.groups = d.groups; state.kinds = d.kinds;
     state.items = d.rows.map((r) => {
       const k = d.kinds[r[1]];
-      return { id: r[0], k: r[1], kind: k, x: r[2], y: r[3], name: r[4], type: r[5], desc: r[6], area: r[7], real: r[8], src: r[9], status: d.meta.status[r[10]], ultimate: !!r[11], ref: r[12], color: k.colour,
+      return { id: r[0], k: r[1], kind: k, x: r[2], y: r[3], name: r[4], type: r[5], desc: r[6], area: r[7], real: r[8], src: r[9], status: d.meta.status[r[10]], ultimate: !!r[11], ref: r[12], photo: !!r[13], geo: r[14] || null, color: k.colour,
         _s: `${r[4]} ${r[5]} ${r[7]} ${r[8]} ${k.name} ${r[6]}`.toLowerCase() };
     });
     state.items.forEach((it) => state.byId.set(it.id, it));
@@ -227,8 +227,15 @@
       const districts = await dRes.json(), labels = await lRes.json();
       state.districtLayer = L.layerGroup(districts.map((d) => L.polygon(d.rings.map((ring) => ring.map(([x, y]) => [-y, x])), { color: '#c6ff3d', weight: 1.2, opacity: 0.7, fillOpacity: 0.04, interactive: false })));
       state.labelLayer = L.layerGroup(labels.map((l) => L.marker([-l.y, l.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: `<div class="district-label">${esc(l.name)}</div>`, iconSize: [0, 0] }) })));
-      const sync = () => { const z = state.map.getZoom(); const show = z <= 2.5; if (show && !state.map.hasLayer(state.labelLayer)) state.labelLayer.addTo(state.map); if (!show && state.map.hasLayer(state.labelLayer)) state.map.removeLayer(state.labelLayer); };
-      state.map.on('zoomend', sync); sync();
+      const sync = () => {
+        const z = state.map.getZoom(); const show = z <= 2.5;
+        if (show && !state.map.hasLayer(state.labelLayer)) state.labelLayer.addTo(state.map);
+        if (!show && state.map.hasLayer(state.labelLayer)) state.map.removeLayer(state.labelLayer);
+        if (!show) return;
+        const placed = [];
+        state.labelLayer.eachLayer((m) => { const el = m.getElement(); if (!el) return; const p = state.map.latLngToContainerPoint(m.getLatLng()); const w = (el.textContent.length * 11) / 2 + 6; const box = [p.x - w, p.y - 10, p.x + w, p.y + 10]; const hit = placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]); el.style.display = hit ? 'none' : ''; if (!hit) placed.push(box); });
+      };
+      state.map.on('zoomend moveend', sync); sync();
       loadAreas();
     } catch (e) { console.warn('districts', e); }
   }
@@ -278,10 +285,13 @@
   function applyFilters() {
     const q = state.query.trim().toLowerCase(), terms = q.split(/\s+/).filter(Boolean);
     let arr = [];
+    const rk = state.route && state.routeFocus ? state.route.order[0].k : -1;
     for (const it of state.items) {
-      if (!state.active.has(it.k)) continue;
+      if (rk >= 0) { if (it.k !== rk) continue; }
+      else if (!state.active.has(it.k)) continue;
       if (state.hideFound && state.found.has(it.id)) continue;
       if (!state.showUltimate && it.ultimate) continue;
+      if (state.onlyPhotos && !it.photo) continue;
       if (terms.length) { const s = scoreOf(it, terms, q); if (s < 0) continue; it._score = s; }
       arr.push(it);
     }
@@ -291,7 +301,7 @@
   function render() { applyFilters(); state.canvasLayer && state.canvasLayer.redraw(); renderResults(); updateStats(); }
 
   function itemRow(it) {
-    const flags = (state.found.has(it.id) ? '<span class="result-flag">✓</span>' : '') + (state.saved.has(it.id) ? '<span class="result-flag">★</span>' : '') + (state.notes[it.id] ? '<span class="result-flag" title="Has a note">✎</span>' : '');
+    const flags = (state.found.has(it.id) ? '<span class="result-flag">✓</span>' : '') + (state.saved.has(it.id) ? '<span class="result-flag">★</span>' : '') + (state.notes[it.id] ? '<span class="result-flag" title="Has a note">✎</span>' : '') + (it.photo ? '<span class="result-flag photo-flag" title="Has a photo">📷</span>' : '');
     return `<button class="result-item" data-id="${esc(it.id)}" style="--dot:${esc(it.color)}"><i class="result-dot"></i><span class="result-copy"><b>${esc(it.name)}</b><small>${esc(it.type || it.kind.name)}${it.area ? ' · ' + esc(it.area) : ''}</small></span>${flags}<span class="result-arrow">›</span></button>`;
   }
   function bindRows(root) { root.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => { const it = state.byId.get(b.dataset.id); if (it) { select(it, { pan: true }); if (MOBILE()) setSheet(false); } })); }
@@ -380,8 +390,13 @@
     const s = SOURCE_CREDIT[it.src];
     $('detailSource').innerHTML = `${esc(st.note)}<br>Source: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> (${esc(s.by)}), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified. ` +
       `<a href="${esc(s.ref(it))}" target="_blank" rel="noopener">View at source ↗</a>` +
-      `<br><span>Reference images are not shown: in-game screenshots belong to Rockstar Games and aren't covered by the data licences.</span>`;
+      (it.photo ? '' : `<br><span>No photo with permitted reuse for this spot yet.</span>`);
     $('detailNote').value = state.notes[it.id] || '';
+    const ph = $('detailPhoto');
+    if (it.photo) { ph.hidden = false; ph.querySelector('img').src = `photos/${encodeURIComponent(it.id)}.webp`; ph.querySelector('img').alt = `In-game view of ${it.name}`; }
+    else { ph.hidden = true; ph.querySelector('img').removeAttribute('src'); }
+    const fl = $('detailFlorida');
+    if (it.geo) { fl.hidden = false; fl.href = `https://www.google.com/maps/search/?api=1&query=${it.geo[0]},${it.geo[1]}`; } else fl.hidden = true;
     $('detail').classList.remove('hidden');
     const ll = [-it.y, it.x];
     if (!state.selMarker) state.selMarker = L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="sel-ring"></div>', iconSize: [0, 0] }) }).addTo(state.map);
@@ -429,7 +444,7 @@
   function switchTab(tab) {
     state.tab = tab;
     document.querySelectorAll('.tab').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
-    ['discover', 'saved', 'progress'].forEach((t) => $(t + 'Panel').classList.toggle('hidden', t !== tab));
+    ['discover', 'route', 'saved', 'progress'].forEach((t) => $(t + 'Panel').classList.toggle('hidden', t !== tab));
     if (tab === 'saved') renderSaved();
     if (tab === 'progress') updateStats();
   }
@@ -438,6 +453,109 @@
     const payload = { product: 'BOLDSPAWN Leonida Atlas', version: 2, exportedAt: new Date().toISOString(), saved: [...state.saved], found: [...state.found], notes: state.notes };
     const a = document.createElement('a'); const u = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
     a.href = u; a.download = 'boldspawn-leonida-progress.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+  }
+
+
+  /* ---------- Collection Run: shortest route through what you haven't found ---------- */
+  const UNIT_M = 32; // 1 map unit = 32 game metres (32,768 m / 1,024 units)
+  function planRoute() {
+    const k = +$('routeKind').value, scope = $('routeScope').value, skipFound = $('routeSkip').checked;
+    const b = state.map.getBounds();
+    let pts = state.items.filter((it) => it.k === k && (!skipFound || !state.found.has(it.id)) && (scope === 'all' || b.contains([-it.y, it.x])));
+    if (!pts.length) { $('routeOut').innerHTML = '<div class="empty-state">Nothing left to collect here. Try the whole map, or another category.</div>'; clearRoute(true); return; }
+    const MAX = 400;
+    if (pts.length > MAX) { $('routeOut').innerHTML = `<div class="empty-state">${fmt(pts.length)} stops is too many for one run. Zoom into an area and choose "In current view".</div>`; clearRoute(true); return; }
+    const c = state.selected && pts.includes(state.selected) ? { x: state.selected.x, y: state.selected.y } : (() => { const m = state.map.getCenter(); return { x: m.lng, y: -m.lat }; })();
+    const d = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
+    // nearest neighbour from the start point
+    const left = pts.slice(), order = []; let cur = c;
+    while (left.length) { let bi = 0, bd = Infinity; for (let i = 0; i < left.length; i++) { const dd = d(cur, left[i]); if (dd < bd) { bd = dd; bi = i; } } cur = left.splice(bi, 1)[0]; order.push(cur); }
+    // 2-opt improvement (open path)
+    const t0 = performance.now(); let improved = true;
+    while (improved && performance.now() - t0 < 400) {
+      improved = false;
+      for (let i = 0; i < order.length - 2; i++) for (let j = i + 2; j < order.length; j++) {
+        const a = i === 0 ? c : order[i - 1], b1 = order[i], c1 = order[j], d1 = order[j + 1];
+        const before = d(a, b1) + (d1 ? d(c1, d1) : 0), after = d(a, c1) + (d1 ? d(b1, d1) : 0);
+        if (after + 1e-9 < before) { order.splice(i, j - i + 1, ...order.slice(i, j + 1).reverse()); improved = true; }
+      }
+    }
+    let len = d(c, order[0]); for (let i = 1; i < order.length; i++) len += d(order[i - 1], order[i]);
+    state.route = { order, i: 0, km: (len * UNIT_M) / 1000, kind: state.kinds[k] }; state.routeFocus = true; render();
+    drawRoute(); renderRoute(); goStep(0);
+  }
+  function clearRoute(keepText) {
+    if (state.routeLayer) { state.map.removeLayer(state.routeLayer); state.routeLayer = null; }
+    const had = !!state.route; state.route = null; state.routeFocus = false; if (had) render(); if (!keepText) $('routeOut').innerHTML = '';
+  }
+  function drawRoute() {
+    if (state.routeLayer) state.map.removeLayer(state.routeLayer);
+    const r = state.route, g = L.layerGroup();
+    L.polyline(r.order.map((it) => [-it.y, it.x]), { color: '#c6ff3d', weight: 3, opacity: 0.85, dashArray: '6 6', interactive: false }).addTo(g);
+    r.order.slice(0, 200).forEach((it, n) => L.marker([-it.y, it.x], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: `<div class="route-num${state.found.has(it.id) ? ' done' : ''}">${n + 1}</div>`, iconSize: [0, 0] }) }).addTo(g));
+    state.routeLayer = g.addTo(state.map);
+    state.map.fitBounds(L.latLngBounds(r.order.map((it) => [-it.y, it.x])).pad(0.15), { maxZoom: 5 });
+  }
+  function renderRoute() {
+    const r = state.route; if (!r) return;
+    const done = r.order.filter((it) => state.found.has(it.id)).length;
+    $('routeOut').innerHTML = `<label class="switch route-mode"><input type="checkbox" id="rFocus" ${state.routeFocus ? 'checked' : ''}><span></span>Show only ${esc(r.kind.name.toLowerCase())} on the map</label><div class="route-sum"><b>${fmt(r.order.length)} stops</b> · about ${r.km.toFixed(1)} km · ${fmt(done)} done</div>
+      <div class="button-row route-ctl"><button class="secondary-btn" id="rPrev">‹ PREV</button><button class="primary-btn" id="rFound">✓ FOUND · NEXT</button><button class="secondary-btn" id="rNext">NEXT ›</button></div>
+      <div class="results">${r.order.map((it, n) => `<button class="result-item${n === r.i ? ' current' : ''}" data-step="${n}" style="--dot:${esc(it.color)}"><span class="step-n">${n + 1}</span><span class="result-copy"><b>${esc(it.name)}</b><small>${esc(it.area || it.type)}</small></span>${state.found.has(it.id) ? '<span class="result-flag">✓</span>' : ''}</button>`).join('')}</div>
+      <button class="danger-link" id="rClear">Clear route</button>`;
+    $('rPrev').onclick = () => goStep(r.i - 1); $('rNext').onclick = () => goStep(r.i + 1);
+    $('rFound').onclick = () => { const it = r.order[r.i]; state.found.add(it.id); saveLocal(); render(); drawRouteNums(); const nxt = r.order.findIndex((x, n) => n > r.i && !state.found.has(x.id)); goStep(nxt >= 0 ? nxt : r.i); };
+    $('rClear').onclick = () => clearRoute();
+    $('rFocus').onchange = (e) => { state.routeFocus = e.target.checked; render(); };
+    $('routeOut').querySelectorAll('[data-step]').forEach((b) => (b.onclick = () => goStep(+b.dataset.step)));
+  }
+  function drawRouteNums() { const keep = state.map.getBounds(), z = state.map.getZoom(); drawRoute(); state.map.setView(keep.getCenter(), z, { animate: false }); }
+  function goStep(n) {
+    const r = state.route; if (!r) return; r.i = Math.max(0, Math.min(r.order.length - 1, n));
+    const it = r.order[r.i]; select(it, { pan: true, zoom: Math.max(state.map.getZoom(), 4) }); renderRoute();
+    const cur = $('routeOut').querySelector('.current'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    if (MOBILE()) setSheet(false);
+  }
+  function fillRouteKinds() {
+    const ks = state.kinds.map((k, i) => ({ k, i })).filter(({ k, i }) => k.trackable && state.kindCounts && state.kindCounts.get(i));
+    ks.sort((a, b) => (b.k.completion - a.k.completion) || state.kindCounts.get(b.i) - state.kindCounts.get(a.i));
+    $('routeKind').innerHTML = ks.map(({ k, i }) => `<option value="${i}">${esc(k.icon || '')} ${esc(k.name)} (${fmt(state.kindCounts.get(i))})</option>`).join('');
+  }
+
+  /* ---------- Sync progress between devices with a link (no account) ---------- */
+  const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function pack(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (!window.CompressionStream) return 'j' + b64u(raw);
+    const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    let out = ''; for (let i = 0; i < z.length; i += 8192) out += String.fromCharCode(...z.subarray(i, i + 8192));
+    return 'z' + btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  async function unpack(s) {
+    const bytes = unb64u(s.slice(1));
+    if (s[0] === 'j') return JSON.parse(new TextDecoder().decode(bytes));
+    return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+  }
+  async function copySyncLink() {
+    const code = await pack({ v: 1, s: [...state.saved], f: [...state.found], n: state.notes });
+    const url = `${location.origin}${location.pathname}#sync=${code}`;
+    try { await navigator.clipboard.writeText(url); toast('Sync link copied. Open it on your other device.'); } catch { prompt('Copy this link and open it on your other device', url); }
+  }
+  async function checkSyncLink() {
+    const m = location.hash.match(/^#sync=([A-Za-z0-9_-]+)$/); if (!m) return;
+    try {
+      const d = await unpack(m[1]);
+      const newF = (d.f || []).filter((id) => !state.found.has(id)).length, newS = (d.s || []).filter((id) => !state.saved.has(id)).length;
+      $('syncText').textContent = `Progress link: ${fmt((d.f || []).length)} found, ${fmt((d.s || []).length)} saved (${fmt(newF + newS)} new here).`;
+      $('syncBar').hidden = false;
+      $('syncMerge').onclick = () => {
+        (d.f || []).forEach((id) => state.found.add(String(id))); (d.s || []).forEach((id) => state.saved.add(String(id)));
+        Object.entries(d.n || {}).forEach(([id, t]) => { if (!state.notes[id]) state.notes[id] = String(t).slice(0, 500); });
+        saveLocal(); render(); $('syncBar').hidden = true; history.replaceState(null, '', location.pathname + location.search); toast('Progress merged');
+      };
+      $('syncDismiss').onclick = () => { $('syncBar').hidden = true; history.replaceState(null, '', location.pathname + location.search); };
+    } catch { toast('That sync link is damaged'); }
   }
 
   /* ---------- mobile sheet ---------- */
@@ -492,6 +610,11 @@
       clearTimeout(noteT); noteT = setTimeout(() => { saveLocal(); $('noteSaved').textContent = v.trim() ? 'Saved on this device' : ''; if (state.tab === 'saved') renderSaved(); }, 400);
     });
     $('inView').onchange = (e) => { state.inView = e.target.checked; renderResults(); };
+    $('onlyPhotos').onchange = (e) => { state.onlyPhotos = e.target.checked; render(); };
+    $('routeGo').onclick = planRoute;
+    $('syncBtn').onclick = copySyncLink;
+    $('detailPhoto').onclick = () => { const it = state.selected; if (!it || !it.photo) return; $('lightImg').src = `photos/${encodeURIComponent(it.id)}.webp`; $('lightCap').textContent = it.name; $('lightbox').showModal(); };
+    $('lightbox').onclick = () => $('lightbox').close();
     state.map.on('moveend', () => { if (state.inView) renderResults(); });
     $('collapseBtn').onclick = () => { document.body.classList.toggle('side-collapsed'); setTimeout(() => state.map.invalidateSize(), 260); $('collapseBtn').setAttribute('aria-expanded', !document.body.classList.contains('side-collapsed')); };
     $('fullBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen not available here')); };
@@ -518,8 +641,8 @@
     try {
       await loadData();
       state.canvasLayer = new PointLayer().addTo(state.map);
-      initPointEvents(); buildLayers(); render(); loadDistricts();
-      $('mapStatus').textContent = `${fmt(state.items.length)} LOCATIONS · COMMUNITY DATA`;
+      initPointEvents(); buildLayers(); fillRouteKinds(); render(); loadDistricts(); checkSyncLink();
+      $('mapStatus').textContent = `${fmt(state.items.length)} LOCATIONS · ${fmt(state.meta.photos || 0)} PHOTOS`;
       setTimeout(() => $('mapStatus').classList.add('hidden'), 5000);
       const id = new URLSearchParams(location.search).get('id');
       if (id) { const it = state.byId.get(id); if (it) select(it, { pan: true, zoom: 4 }); else toast('That location is no longer in the atlas'); }

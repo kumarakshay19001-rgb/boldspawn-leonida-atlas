@@ -49,6 +49,7 @@
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="discover" role="tab">DISCOVER</button>
+      <button class="tab" data-tab="route" role="tab">ROUTE</button>
       <button class="tab" data-tab="saved" role="tab">SAVED <span id="savedCount" class="pill">0</span></button>
       <button class="tab" data-tab="progress" role="tab">PROGRESS</button>
     </nav>
@@ -60,11 +61,24 @@
           <label class="switch"><input type="checkbox" id="hideFound"><span></span>Hide found</label>
           <label class="switch"><input type="checkbox" id="showUltimate" checked><span></span>Ultimate Edition items</label>
           <label class="switch"><input type="checkbox" id="showDistricts"><span></span>District outlines</label>
+          <label class="switch"><input type="checkbox" id="onlyPhotos"><span></span>Only places with photos 📷</label>
         </div>
         <div id="layers" class="layers"><div class="loading-line">Loading categories…</div></div>
         <div class="section-head results-head"><span id="resultHeading">RESULTS</span><span id="resultCount" class="muted">—</span></div>
         <label class="switch inview"><input type="checkbox" id="inView"><span></span>Only list what's in view</label>
         <div id="results" class="results" aria-live="polite"><div class="empty-state">Loading the atlas…</div></div>
+      </section>
+
+      <section id="routePanel" class="panel hidden">
+        <div class="section-head"><span>COLLECTION RUN</span></div>
+        <p class="hint">Pick what you're hunting. The atlas plans the shortest route through everything you haven't found yet, starting from the middle of the map (or the marker you have open).</p>
+        <label class="field-label" for="routeKind">COLLECT</label>
+        <select id="routeKind" class="field"></select>
+        <label class="field-label" for="routeScope">WHERE</label>
+        <select id="routeScope" class="field"><option value="view">In current view</option><option value="all">Whole map</option></select>
+        <label class="switch"><input type="checkbox" id="routeSkip" checked><span></span>Skip ones I've found</label>
+        <button id="routeGo" class="primary-btn wide">PLAN MY ROUTE</button>
+        <div id="routeOut"></div>
       </section>
 
       <section id="savedPanel" class="panel hidden">
@@ -81,6 +95,10 @@
         <div id="progressList" class="progress-list"></div>
         <div class="section-head"><span>BACK UP</span></div>
         <p class="hint">Saves and found markers live in this browser only. Export a backup to move them to another device.</p>
+        <div class="section-head"><span>SYNC TO ANOTHER DEVICE</span></div>
+        <p class="hint">No account needed. Copy a link with your progress and open it on your phone or other browser to merge it in.</p>
+        <button class="primary-btn wide" id="syncBtn">COPY SYNC LINK</button>
+        <div class="section-head"><span>BACKUP FILE</span></div>
         <div class="button-row">
           <button class="primary-btn" id="backupBtn">EXPORT BACKUP</button>
           <label class="secondary-btn" tabindex="0">IMPORT BACKUP<input id="importFile" type="file" accept="application/json,.json" hidden></label>
@@ -106,17 +124,19 @@
     </div>
     <div id="mapHint" class="map-hint" hidden><span id="hintText"></span><button id="hintShowAll">SHOW EVERYTHING</button><button id="hintClose" aria-label="Dismiss">×</button></div>
     <div id="hoverTip" class="hover-tip" hidden></div>
+    <div id="syncBar" class="map-hint sync-bar" hidden><span id="syncText"></span><button id="syncMerge">MERGE INTO THIS DEVICE</button><button id="syncDismiss" aria-label="Dismiss">×</button></div>
     <div id="mapStatus" class="map-status">LOADING MAP…</div>
 
     <article id="detail" class="detail hidden" aria-live="polite">
       <button id="closeDetail" class="close-detail" aria-label="Close details">×</button>
       <div class="detail-kicker"><span id="detailIcon"></span><span id="detailKind">LOCATION</span></div>
       <h2 id="detailName">—</h2>
+      <figure id="detailPhoto" class="detail-photo" hidden><img alt="" loading="lazy"><figcaption>Photo: <a href="https://map.gtadb.org" target="_blank" rel="noopener">gtadb.org</a> contributors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, resized · Game imagery © Rockstar Games · non-commercial fan use</figcaption></figure>
       <div class="detail-meta" id="detailMeta"></div>
       <div class="badges" id="detailBadges"></div>
       <div id="detailFacts" class="facts"></div>
       <p id="detailDescription" class="detail-desc"></p>
-      <div id="detailReal" class="real hidden"><span>REAL-WORLD COUNTERPART</span><b id="detailRealText"></b></div>
+      <div id="detailReal" class="real hidden"><span>REAL-WORLD COUNTERPART</span><b id="detailRealText"></b><a id="detailFlorida" class="florida" target="_blank" rel="noopener" hidden>Open the real place in Google Maps ↗</a></div>
       <div class="detail-actions">
         <button id="savePlace" class="primary-btn">☆ SAVE</button>
         <button id="markFound" class="secondary-btn">MARK FOUND</button>
@@ -130,13 +150,16 @@
 </main>
 
 <div id="toast" class="toast" role="status"></div>
+<dialog id="lightbox" class="lightbox"><img id="lightImg" alt=""><div id="lightCap"></div><small>Photo: gtadb.org contributors (CC BY 4.0) · Game imagery © Rockstar Games · tap to close</small></dialog>
 <dialog id="helpDialog" class="help"><button id="closeHelp" class="close-detail" aria-label="Close">×</button>
   <div class="eyebrow">HOW TO USE THE ATLAS</div><h2>Find it. Mark it. Move on.</h2>
   <ul>
     <li><b>Zoomed out</b>, numbered circles group nearby locations. Click one to zoom in. Closer in, markers turn into icons.</li>
     <li><b>Categories</b>: open a group to pick what you want. The eye button shows or hides a whole group.</li>
     <li><b>Jump to an area</b> takes you straight to a region, neighbourhood or island.</li>
-    <li><b>Open a marker</b> to save it, mark it found, write a private note, or share a link to it.</li>
+    <li><b>Open a marker</b> to see its photo (where one exists), save it, mark it found, write a private note, or share a link to it.</li>
+    <li><b>Route</b> plans the shortest run through everything you haven't found in a category. Tap ✓ Found · Next as you go.</li>
+    <li><b>Progress → Copy sync link</b> moves your progress to another device without an account.</li>
     <li>Everything you save stays in this browser. Use <b>Progress → Export backup</b> to move it.</li>
   </ul>
   <div class="keys"><span><kbd>/</kbd> search</span><span><kbd>F</kbd> mark found</span><span><kbd>S</kbd> save</span><span><kbd>Esc</kbd> close</span><span><kbd>?</kbd> help</span></div>

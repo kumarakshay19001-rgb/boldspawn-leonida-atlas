@@ -4,7 +4,9 @@ Sources (all CC BY 4.0): Open GTA 6 Map (fbritoferreira), GTA VI Landmarks Data 
 GTA6Help own rows only (source == 'gta6help'). GTAVIMap rows are excluded (separate terms).
 No images are included from any source."""
 import json, csv, re, sys, math, subprocess, datetime
-U='/home/claude/upstream'
+import os
+U=os.environ.get('ATLAS_UPSTREAM','/home/claude/upstream')
+OUT=os.environ.get('ATLAS_OUT','/home/claude/atlas')
 def sha(p): return subprocess.check_output(['git','-C',p,'log','-1','--format=%H|%cI']).decode().strip().split('|')
 L=json.load(open(f'{U}/gta6/public/data/locations.json'))
 P=json.load(open(f'{U}/gta6/public/data/places.json'))
@@ -96,18 +98,26 @@ used=sorted({i['k'] for i in items},key=lambda k:(groups.index(kinds[k]['group']
 kidx={k:n for n,k in enumerate(used)}
 srcs={'openmap':0,'gtadb':1,'gta6help':2}
 stat=['community','press','unverified','approx-screenshot','approx-description']
-rows=[[i['id'],kidx[i['k']],i['x'],i['y'],i['n'],i['t'],i['d'],i['a'],i['r'],srcs[i['s']],stat.index(i['v']),i['e'],i['u']] for i in items]
+PH=set(f[:-5] for f in os.listdir(OUT+'/photos')) if os.path.isdir(OUT+'/photos') else set()
+def geo(i):
+    g=G.get(i['id'])
+    if g and len(g)>4 and g[4] and len(g[4])==2 and all(isinstance(v,(int,float)) for v in g[4]): return [round(g[4][0],6),round(g[4][1],6)]
+    p=next((p for p in P if p['id']==i['id'] and p.get('real_life_lat')),None) if i['s']=='openmap' else None
+    return [p['real_life_lat'],p['real_life_lng']] if p else ''
+rows=[[i['id'],kidx[i['k']],i['x'],i['y'],i['n'],i['t'],i['d'],i['a'],i['r'],srcs[i['s']],stat.index(i['v']),i['e'],i['u'],1 if i['id'] in PH else 0,geo(i)] for i in items]
+meta_photos=sum(1 for r in rows if r[13])
 om=sha(f'{U}/gta6'); gd=sha(f'{U}/gtadb.org'); gh=sha(f'{U}/gta6-leonida-data')
 meta={'built':datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%MZ'),'count':len(rows),
  'sources':[
   {'key':'openmap','name':'Open GTA 6 Map (fbritoferreira)','url':'https://github.com/fbritoferreira/gta6','commit':om[0],'date':om[1],'licence':'CC BY 4.0','count':sum(1 for i in items if i['s']=='openmap')},
   {'key':'gtadb','name':'GTA VI Landmarks Data (gtadb.org)','url':'https://map.gtadb.org','repo':'https://github.com/rolux/gtadb.org','commit':gd[0],'date':gd[1],'licence':'CC BY 4.0','count':gadd},
   {'key':'gta6help','name':'GTA6Help map data (own rows only)','url':'https://gta6help.com/map/data/','repo':'https://github.com/clientswebynite-blip/gta6-leonida-data','commit':gh[0],'date':gh[1],'licence':'CC BY 4.0','count':hadd}],
- 'status':stat}
+ 'status':stat,'photos':0}
 kout=[{'key':k,'name':kinds[k]['name'],'colour':kinds[k]['colour'],'icon':kinds[k].get('icon',''),'group':kinds[k]['group'],
        'trackable':bool(kinds[k].get('pinnable')),'completion':bool(kinds[k].get('completion'))} for k in used]
-json.dump({'meta':meta,'groups':groups,'kinds':kout,'cols':['id','kind','x','y','name','type','desc','area','real','src','status','ultimate','ref'],'rows':rows},
-          open('/home/claude/atlas/data/atlas.json','w'),separators=(',',':'),ensure_ascii=False)
+meta['photos']=meta_photos
+json.dump({'meta':meta,'groups':groups,'kinds':kout,'cols':['id','kind','x','y','name','type','desc','area','real','src','status','ultimate','ref','photo','geo'],'rows':rows},
+          open(OUT+'/data/atlas.json','w'),separators=(',',':'),ensure_ascii=False)
 print(json.dumps(meta,indent=1)); print('folded places',folded,'openmap places kept',len(keptP),'gtadb skipped',gskip,'gtadb name-dup',gdup,'gta6help dup',hdup)
 
 # ---- Neighbourhood labels: median position of markers tagged with each area (approximate)
@@ -131,5 +141,5 @@ for n,p in _pts.items():
     if spread>20: continue
     areas.append({'name':n,'x':round(mx,1),'y':round(my,1),'n':len(p)})
 areas.sort(key=lambda a:-a['n'])
-json.dump(areas,open('/home/claude/atlas/data/areas.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump(areas,open(OUT+'/data/areas.json','w'),separators=(',',':'),ensure_ascii=False)
 print('area labels',len(areas),[a['name'] for a in areas])

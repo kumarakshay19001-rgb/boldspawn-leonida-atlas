@@ -10,7 +10,8 @@ BOLDSPAWN Leonida Atlas is an independent fan project, not affiliated with, endo
 The map tiles in tiles/ and tiles-low/ and data/districts.json, data/labels.json are from Open GTA 6 Map (fbritoferreira), CC BY 4.0, unchanged.
 Full list of changes: credits.html.
 
-Not included: in-game screenshots (Rockstar Games), GTAVIMap data, any State of Leonida or IGN material.
+Photos in photos/: 1,384 in-game photos from gtadb.org (CC BY 4.0, resized to 800 px WebP), only those added on or after 19 Nov 2026. Game imagery © Rockstar Games / Take-Two Interactive; shown as non-commercial fan use. The site carries no ads and sells nothing.
+Not included: screenshots from Open GTA 6 Map, GTA6Help, GTABase or other guide sites; gtadb.org real-world photos; GTAVIMap data; any State of Leonida or IGN material.
 
 ## Software
 - Leaflet 1.9.4 — BSD 2-Clause (vendor/leaflet/LICENSE)
