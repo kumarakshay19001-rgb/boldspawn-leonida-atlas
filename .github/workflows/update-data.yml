@@ -28,6 +28,7 @@ jobs:
         run: |
           cp data/atlas.json /tmp/atlas.old.json
           python3 tools/build_data.py
+          python3 tools/curate.py
           python3 tools/data_changed.py /tmp/atlas.old.json data/atlas.json > /tmp/changed.txt
           cat /tmp/changed.txt
       - name: Commit if the data changed

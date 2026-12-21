@@ -93,6 +93,7 @@ with sync_playwright() as p:
     # marker click -> detail
     pg.evaluate("window.__atlas.map.setView([-445.6,501.5],5,{animate:false})"); pg.wait_for_timeout(800)
     pt = pg.evaluate("(()=>{const v=window.__atlas.canvasLayer._visible;const s=window.__atlas.map.getSize();let b=v[0],bd=1e9;for(const it of v){const d=Math.hypot(it._px-s.x/2,it._py-s.y/2);if(d<bd){bd=d;b=it}}return {x:b._px,y:b._py,id:b.id}})()")
+    pg.evaluate('window.scrollTo(0,0)'); pg.wait_for_timeout(200)  # earlier chip clicks can scroll the page
     box = pg.locator('#map').bounding_box()
     pg.mouse.click(box['x'] + pt['x'], box['y'] + pt['y']); pg.wait_for_timeout(600)
     sel = pg.evaluate('window.__atlas.selected && window.__atlas.selected.id')

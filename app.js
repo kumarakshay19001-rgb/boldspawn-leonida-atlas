@@ -24,7 +24,7 @@
 
   const state = {
     items: [], byId: new Map(), kinds: [], groups: [], meta: null,
-    active: new Set(), query: '', tab: 'discover', style: 'night',
+    active: new Set(), query: '', tab: 'discover', style: 'day',
     saved: new Set(), found: new Set(), notes: {}, hideFound: false, onlyPhotos: false, inView: false, route: null, firstVisit: true, showUltimate: true,
     filtered: [], selected: null, map: null, tiles: null, canvasLayer: null, selMarker: null, districtLayer: null, labelLayer: null,
   };
@@ -34,7 +34,7 @@
     try {
       const d = JSON.parse(localStorage.getItem(STORE) || '{}');
       state.saved = new Set(d.saved || []); state.found = new Set(d.found || []);
-      if (d.style === 'day') state.style = 'day';
+      if (d.mapStyle === 'night') state.style = 'night'; // light map is the default since 21 Dec
       if (typeof d.hideFound === 'boolean') state.hideFound = d.hideFound;
       if (typeof d.showUltimate === 'boolean') state.showUltimate = d.showUltimate;
       if (Array.isArray(d.off)) { state._off = new Set(d.off); state.firstVisit = false; }
@@ -44,7 +44,7 @@
   function saveLocal() {
     try {
       const off = state.kinds.filter((k, i) => !state.active.has(i)).map((k) => k.key);
-      localStorage.setItem(STORE, JSON.stringify({ v: 2, saved: [...state.saved], found: [...state.found], notes: state.notes, style: state.style, hideFound: state.hideFound, showUltimate: state.showUltimate, off }));
+      localStorage.setItem(STORE, JSON.stringify({ v: 2, saved: [...state.saved], found: [...state.found], notes: state.notes, mapStyle: state.style, hideFound: state.hideFound, showUltimate: state.showUltimate, off }));
     } catch { toast('Could not save on this device (storage blocked)'); }
   }
 
@@ -217,8 +217,10 @@
     const DEFAULT_OFF = new Set(['Places', 'Landmarks']);
     state.kinds.forEach((k, i) => { if (state._off ? !state._off.has(k.key) : !DEFAULT_OFF.has(k.group)) state.active.add(i); });
     $('totalCount').textContent = fmt(state.items.length);
-    $('topCount').textContent = fmt(state.items.length) + ' LOCATIONS';
-    $('search').placeholder = `Search ${fmt(state.items.length)} places, collectibles, districts…`;
+    const toFind = state.items.filter((it) => it.kind.trackable).length;
+    state.toFind = toFind;
+    $('topCount').textContent = fmt(toFind) + ' THINGS TO FIND';
+    $('search').placeholder = 'Search places, collectibles, districts…';
   }
 
   async function loadDistricts() {
@@ -332,7 +334,7 @@
           <button class="group-head" aria-expanded="${open}"><span class="caret">›</span>${esc(g.toUpperCase())} <small class="gcount">${fmt(total)}</small></button>
           <button class="eye" title="Show or hide all ${esc(g)}" aria-label="Show or hide all ${esc(g)}"></button>
         </div>
-        <div class="chips">${ks.map(({ k, i }) => `<button class="chip${state.active.has(i) ? ' on' : ''}" data-k="${i}" style="--dot:${esc(k.colour)}" aria-pressed="${state.active.has(i)}"><i></i><span>${esc(k.icon ? k.icon + ' ' : '')}${esc(k.name)}</span><span class="n">${fmt(counts.get(i))}</span></button>`).join('')}</div>
+        <div class="chips">${ks.map(({ k, i }) => `<button class="chip${state.active.has(i) ? ' on' : ''}" data-k="${i}" style="--dot:${esc(k.colour)}" aria-pressed="${state.active.has(i)}"><i></i><span>${esc(k.icon ? k.icon + ' ' : '')}${esc(k.name)}</span><span class="n"${k.total ? ` title="${fmt(k.total)} in the game (confirmed by two sources); ${fmt(counts.get(i))} mapped"` : ''}>${k.total && counts.get(i) < k.total ? fmt(counts.get(i)) + '/' + fmt(k.total) : fmt(counts.get(i))}</span></button>`).join('')}</div>
       </div>`;
     }).join('');
     $('layers').innerHTML = html;
@@ -426,6 +428,7 @@
       const p = per.get(it.k) || { t: 0, f: 0 }; p.t++; if (state.found.has(it.id)) p.f++; per.set(it.k, p);
       if (it.kind.completion) { tot++; if (state.found.has(it.id)) got++; }
     }
+    per.forEach((p, k) => { const t = state.kinds[k].total; if (t && t > p.t) { if (state.kinds[k].completion) tot += t - p.t; p.t = t; } });
     const pct = tot ? (got / tot) * 100 : 0;
     $('progressPct').textContent = (pct === 0 || pct >= 10 ? Math.floor(pct) : pct < 0.1 ? '<0.1' : pct.toFixed(1)) + '%';
     $('progressRing').style.setProperty('--progress', pct + '%');
@@ -642,7 +645,7 @@
       await loadData();
       state.canvasLayer = new PointLayer().addTo(state.map);
       initPointEvents(); buildLayers(); fillRouteKinds(); render(); loadDistricts(); checkSyncLink();
-      $('mapStatus').textContent = `${fmt(state.items.length)} LOCATIONS · ${fmt(state.meta.photos || 0)} PHOTOS`;
+      $('mapStatus').textContent = `${fmt(state.toFind || 0)} TO FIND · ${fmt(state.items.length - (state.toFind || 0))} PLACES & BUILDINGS · ${fmt(state.meta.photos || 0)} PHOTOS`;
       setTimeout(() => $('mapStatus').classList.add('hidden'), 5000);
       const id = new URLSearchParams(location.search).get('id');
       if (id) { const it = state.byId.get(id); if (it) select(it, { pan: true, zoom: 4 }); else toast('That location is no longer in the atlas'); }

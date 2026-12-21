@@ -1,6 +1,6 @@
 # BOLDSPAWN Leonida Atlas
 
-Interactive community map of GTA VI's Leonida: 16,000+ markers, search, category filters, location details, saved places, completion tracking (local storage), shareable location links and a mobile layout. Static site, no build step, hosted on Cloudflare Pages.
+Interactive community map of GTA VI's Leonida: community markers, curated against confirmed in-game counts, search, category filters, location details, saved places, completion tracking (local storage), shareable location links and a mobile layout. Static site, no build step, hosted on Cloudflare Pages.
 
 Independent fan project. Not affiliated with Rockstar Games or Take-Two Interactive.
 
