@@ -1,0 +1,522 @@
+[
+ {
+  "file": "010-southside-storage_z2.jpg",
+  "pin": "BS-GTA6-010 Southside Storage (1010 Cheetah garage)",
+  "zoom": 2,
+  "map_x": 468.08,
+  "map_y": 552.08,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-southside-storage_z3.jpg",
+  "pin": "BS-GTA6-010 Southside Storage (1010 Cheetah garage)",
+  "zoom": 3,
+  "map_x": 468.08,
+  "map_y": 552.08,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-southside-storage_z4.jpg",
+  "pin": "BS-GTA6-010 Southside Storage (1010 Cheetah garage)",
+  "zoom": 4,
+  "map_x": 468.08,
+  "map_y": 552.08,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-southside-storage_z5.jpg",
+  "pin": "BS-GTA6-010 Southside Storage (1010 Cheetah garage)",
+  "zoom": 5,
+  "map_x": 468.08,
+  "map_y": 552.08,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-1_z2.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 1",
+  "zoom": 2,
+  "map_x": 555.6,
+  "map_y": 469.3,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-1_z3.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 1",
+  "zoom": 3,
+  "map_x": 555.6,
+  "map_y": 469.3,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-1_z4.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 1",
+  "zoom": 4,
+  "map_x": 555.6,
+  "map_y": 469.3,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-1_z5.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 1",
+  "zoom": 5,
+  "map_x": 555.6,
+  "map_y": 469.3,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-2_z2.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 2",
+  "zoom": 2,
+  "map_x": 491.5,
+  "map_y": 481.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-2_z3.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 2",
+  "zoom": 3,
+  "map_x": 491.5,
+  "map_y": 481.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-2_z4.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 2",
+  "zoom": 4,
+  "map_x": 491.5,
+  "map_y": 481.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-2_z5.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 2",
+  "zoom": 5,
+  "map_x": 491.5,
+  "map_y": 481.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-3_z2.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 3",
+  "zoom": 2,
+  "map_x": 470.6,
+  "map_y": 488.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-3_z3.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 3",
+  "zoom": 3,
+  "map_x": 470.6,
+  "map_y": 488.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-3_z4.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 3",
+  "zoom": 4,
+  "map_x": 470.6,
+  "map_y": 488.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-3_z5.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 3",
+  "zoom": 5,
+  "map_x": 470.6,
+  "map_y": 488.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-4_z2.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 4",
+  "zoom": 2,
+  "map_x": 497.1,
+  "map_y": 515.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-4_z3.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 4",
+  "zoom": 3,
+  "map_x": 497.1,
+  "map_y": 515.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-4_z4.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 4",
+  "zoom": 4,
+  "map_x": 497.1,
+  "map_y": 515.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-4_z5.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 4",
+  "zoom": 5,
+  "map_x": 497.1,
+  "map_y": 515.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-5_z2.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 5",
+  "zoom": 2,
+  "map_x": 496.7,
+  "map_y": 526.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-5_z3.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 5",
+  "zoom": 3,
+  "map_x": 496.7,
+  "map_y": 526.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-5_z4.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 5",
+  "zoom": 4,
+  "map_x": 496.7,
+  "map_y": 526.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "010-mural-5_z5.jpg",
+  "pin": "BS-GTA6-010 1010 Mural 5",
+  "zoom": 5,
+  "map_x": 496.7,
+  "map_y": 526.9,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-devils-rope-gauntlet_z2.jpg",
+  "pin": "BS-GTA6-012 Devil's Rope Gauntlet (Hog Stars Garage)",
+  "zoom": 2,
+  "map_x": 425.4,
+  "map_y": 384.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-devils-rope-gauntlet_z3.jpg",
+  "pin": "BS-GTA6-012 Devil's Rope Gauntlet (Hog Stars Garage)",
+  "zoom": 3,
+  "map_x": 425.4,
+  "map_y": 384.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-devils-rope-gauntlet_z4.jpg",
+  "pin": "BS-GTA6-012 Devil's Rope Gauntlet (Hog Stars Garage)",
+  "zoom": 4,
+  "map_x": 425.4,
+  "map_y": 384.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-devils-rope-gauntlet_z5.jpg",
+  "pin": "BS-GTA6-012 Devil's Rope Gauntlet (Hog Stars Garage)",
+  "zoom": 5,
+  "map_x": 425.4,
+  "map_y": 384.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-tsunami-zorrusso_z2.jpg",
+  "pin": "BS-GTA6-012 Tsunami Zorrusso (Peacock Bay)",
+  "zoom": 2,
+  "map_x": 479.3,
+  "map_y": 595.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-tsunami-zorrusso_z3.jpg",
+  "pin": "BS-GTA6-012 Tsunami Zorrusso (Peacock Bay)",
+  "zoom": 3,
+  "map_x": 479.3,
+  "map_y": 595.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-tsunami-zorrusso_z4.jpg",
+  "pin": "BS-GTA6-012 Tsunami Zorrusso (Peacock Bay)",
+  "zoom": 4,
+  "map_x": 479.3,
+  "map_y": 595.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "012-tsunami-zorrusso_z5.jpg",
+  "pin": "BS-GTA6-012 Tsunami Zorrusso (Peacock Bay)",
+  "zoom": 5,
+  "map_x": 479.3,
+  "map_y": 595.6,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "013-vanessa-garage_z2.jpg",
+  "pin": "BS-GTA6-013 Del Rio Blvd Garage (Vanessa)",
+  "zoom": 2,
+  "map_x": 481.41,
+  "map_y": 468.97,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "013-vanessa-garage_z3.jpg",
+  "pin": "BS-GTA6-013 Del Rio Blvd Garage (Vanessa)",
+  "zoom": 3,
+  "map_x": 481.41,
+  "map_y": 468.97,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "013-vanessa-garage_z4.jpg",
+  "pin": "BS-GTA6-013 Del Rio Blvd Garage (Vanessa)",
+  "zoom": 4,
+  "map_x": 481.41,
+  "map_y": 468.97,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "013-vanessa-garage_z5.jpg",
+  "pin": "BS-GTA6-013 Del Rio Blvd Garage (Vanessa)",
+  "zoom": 5,
+  "map_x": 481.41,
+  "map_y": 468.97,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ },
+ {
+  "file": "015-belpoint-shipwreck_z2.jpg",
+  "pin": "BS-GTA6-015 Belpoint Shipwreck safe",
+  "zoom": 2,
+  "map_x": 250.7,
+  "map_y": 521.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 135.0,
+  "missing_tiles": 0
+ },
+ {
+  "file": "015-belpoint-shipwreck_z3.jpg",
+  "pin": "BS-GTA6-015 Belpoint Shipwreck safe",
+  "zoom": 3,
+  "map_x": 250.7,
+  "map_y": 521.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 67.5,
+  "missing_tiles": 0
+ },
+ {
+  "file": "015-belpoint-shipwreck_z4.jpg",
+  "pin": "BS-GTA6-015 Belpoint Shipwreck safe",
+  "zoom": 4,
+  "map_x": 250.7,
+  "map_y": 521.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 33.8,
+  "missing_tiles": 0
+ },
+ {
+  "file": "015-belpoint-shipwreck_z5.jpg",
+  "pin": "BS-GTA6-015 Belpoint Shipwreck safe",
+  "zoom": 5,
+  "map_x": 250.7,
+  "map_y": 521.7,
+  "pin_px": [
+   1080,
+   1920
+  ],
+  "width_units": 16.9,
+  "missing_tiles": 0
+ }
+]
